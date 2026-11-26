@@ -75,7 +75,8 @@ end
 
 function Entity:draw(x, y)
 	x, y = x or self.x, y or self.y
-	love.graphics.setColor(1, 1, 1, 1)
+	local b = self.brightness or 1
+	love.graphics.setColor(b, b, b, 1)
 	if self.currentFrame > #self.quads[self.facing] then
 		self.currentFrame = 1
 	end

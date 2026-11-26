@@ -1,6 +1,7 @@
 local Constants = require("src.utils.constants")
 local Helpers = require("src.utils.helpers")
 local MenuPanel = require("src.ui.menu_panel")
+local drawBracket = require("src.ui.bracket")
 local Player = require("src.entities.player")
 local Monster = require("src.entities.monster")
 local levels = require("src.levels")
@@ -127,14 +128,18 @@ function menu:drawDemo(cx, y)
 	color(Constants.COLORS.ENTITY.RED1, 0.35 + 0.2 * math.sin(self.time * 6))
 	love.graphics.rectangle("fill", self.monster.x - CELL * 1.5, 0, CELL, CELL)
 
+	local onPlayer = self.attention == "player"
+	self.player.brightness = onPlayer and 1 or 0.55
+	self.monster.brightness = onPlayer and 0.55 or 1
 	self.player:draw()
 	self.monster:draw()
 
-	if self.assets.attention then
-		local pulse = 1 + 0.08 * math.sin(self.time * 5)
-		love.graphics.setColor(1, 1, 1, 1)
-		love.graphics.draw(self.assets.attention, self.bracketX, CELL / 2, 0, pulse, pulse, 8, 8)
-	end
+	drawBracket(
+		self.bracketX,
+		CELL / 2,
+		onPlayer and Constants.COLORS.ENTITY.BLUE2 or Constants.COLORS.ENTITY.RED1,
+		1 + 0.06 * math.sin(self.time * 5)
+	)
 	love.graphics.pop()
 
 	-- labels under the two characters

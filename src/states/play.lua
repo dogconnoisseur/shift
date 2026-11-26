@@ -15,6 +15,9 @@ local STEP_TIME = 0.14 -- seconds per animated move
 local LABEL_TIME_START = 2 -- "YOU" / "MONSTER" labels at level start...
 local LABEL_TIME_SHIFT = 1.5 -- ...and after every shift
 local LABEL_FADE = 0.5 -- labels fade out over the last half second
+local BRACKET_SPEED = 14 -- how fast the bracket flies to whoever you control
+local DIM = 0.55 -- brightness of the character the AI is driving
+local DIM_SPEED = 8
 local FACING = {
 	up = Constants.ENTITY_DIRECTION_IDS.UP,
 	down = Constants.ENTITY_DIRECTION_IDS.DOWN,
@@ -55,7 +58,6 @@ function play:loadAssets()
 			[Constants.MONSTER_STATES.IDLE] = sheet("shift-assets/monster-idle-Sheet.png"),
 		},
 		wall = optionalImage("shift-assets/wall-Sheet.png"),
-		attention = optionalImage("shift-assets/attention-Sheet.png"),
 	}
 	if love.filesystem.getInfo("shift-assets/monster-walking-Sheet.png") then
 		self.assets.monster[Constants.MONSTER_STATES.WALKING] = sheet("shift-assets/monster-walking-Sheet.png")
@@ -113,6 +115,12 @@ function play:loadLevel(n)
 	local pc, mc = map.grid:getCellCenter(self.s.p), map.grid:getCellCenter(self.s.m)
 	player:placeAt(pc.x, pc.y)
 	monster:placeAt(mc.x, mc.y)
+
+	-- who has your attention on screen. Follows the event queue rather than
+	-- the rules state, so the bracket moves when you see the shift happen.
+	self.viewMode = self.s.mode
+	self.bracketX, self.bracketY = player.x, player.y
+	player.brightness, monster.brightness = 1, DIM
 end
 
 function play:isBusy()
@@ -139,6 +147,7 @@ function play:update(dt)
 	input:update()
 	player:update(dt)
 	monster:update(dt)
+	self:updateAttention(dt)
 
 	if input:pressed("pause") then
 		Signal.emit("pause")
@@ -360,6 +369,7 @@ function play:runQueue(dt)
 		end
 	elseif ev.type == "shift" then
 		self.shiftFlash = 0.25
+		self.viewMode = ev.mode
 		self.labelTimer = LABEL_TIME_SHIFT
 	elseif ev.type == "outcome" and ev.outcome then
 		if Rules.isWin(ev.outcome) then
@@ -368,6 +378,20 @@ function play:runQueue(dt)
 			Signal.emit("gameover", ev.outcome)
 		end
 	end
+end
+
+-- Slide the bracket toward whoever you control, and dim the other one.
+function play:updateAttention(dt)
+	local steering = self.viewMode == Rules.MODE.STEER
+	local focus = steering and monster or player
+	local k = math.min(1, dt * BRACKET_SPEED)
+	self.bracketX = self.bracketX + (focus.x - self.bracketX) * k
+	self.bracketY = self.bracketY + (focus.y - self.bracketY) * k
+
+	local d = math.min(1, dt * DIM_SPEED)
+	local pTarget, mTarget = steering and DIM or 1, steering and 1 or DIM
+	player.brightness = player.brightness + (pTarget - player.brightness) * d
+	monster.brightness = monster.brightness + (mTarget - monster.brightness) * d
 end
 
 function play:dirBetween(from, to)
@@ -399,8 +423,11 @@ function play:draw()
 		time = self.time,
 		fog = self.L.fog,
 		focusIndex = steering and s.m or s.p,
-		focusEntity = steering and monster or player,
-		attentionImage = self.assets.attention,
+		bracket = {
+			x = self.bracketX,
+			y = self.bracketY,
+			color = self.viewMode == Rules.MODE.STEER and Constants.COLORS.ENTITY.RED1 or Constants.COLORS.ENTITY.BLUE2,
+		},
 		showIntent = not self:isBusy(),
 	})
 

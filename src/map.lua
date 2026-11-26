@@ -1,4 +1,5 @@
 local Grid = require("src.grid")
+local drawBracket = require("src.ui.bracket")
 
 local Map = {}
 Map.__index = Map
@@ -46,7 +47,7 @@ function Map:pointRect(x, y)
 	}
 end
 
--- view = { player, monster, state, focusIndex, fog, time, attentionImage, focusEntity }
+-- view = { player, monster, state, focusIndex, fog, time, showIntent, bracket = { x, y, color } }
 function Map:draw(view)
 	local s = view.state
 	love.graphics.push()
@@ -69,11 +70,8 @@ function Map:draw(view)
 	end
 
 	-- attention bracket frames whoever you're controlling
-	local e = view.focusEntity
-	if view.attentionImage and e then
-		local pulse = 1 + 0.08 * math.sin(view.time * 5)
-		love.graphics.setColor(1, 1, 1, 1)
-		love.graphics.draw(view.attentionImage, e.x, e.y, 0, pulse, pulse, 8, 8)
+	if view.bracket then
+		drawBracket(view.bracket.x, view.bracket.y, view.bracket.color, 1 + 0.06 * math.sin(view.time * 5))
 	end
 
 	love.graphics.pop()
