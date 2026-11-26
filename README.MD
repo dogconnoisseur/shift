@@ -1,4 +1,4 @@
-ATTENTION SPAN
+CONTROL SHIFT
 
 made for GitHub Game Off 2026, theme: SHIFT
 

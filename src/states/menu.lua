@@ -24,7 +24,7 @@ function menu:enter()
 	self.flash = 0
 
 	if not self.titleFont then
-		self.titleFont = love.graphics.newFont(92)
+		self.titleFont = love.graphics.newFont(64)
 		self.tagFont = love.graphics.newFont(22)
 		self.smallFont = love.graphics.newFont(16)
 		self.labelFont = love.graphics.newFont(14)
@@ -147,6 +147,42 @@ function menu:drawDemo(cx, y)
 	label("MONSTER", self.monster.x, self.attention == "monster", Constants.COLORS.ENTITY.RED1)
 end
 
+-- Title drawn as two keyboard keys: CTRL + SHIFT. The key sides take the
+-- colour of whoever has attention, and SHIFT presses down on every shift.
+function menu:drawTitle(W, y, accent)
+	local font = self.titleFont
+	love.graphics.setFont(font)
+	local keys = { "CTRL", "SHIFT" }
+	local padX, keyH, depth, gap = 30, 104, 12, 72
+
+	local widths, total = {}, gap
+	for i, k in ipairs(keys) do
+		widths[i] = font:getWidth(k) + padX * 2
+		total = total + widths[i]
+	end
+
+	local x = (W - total) / 2
+	for i, k in ipairs(keys) do
+		local w = widths[i]
+		local pressed = i == 2 and self.flash > 0
+		local off = pressed and depth - 3 or 0
+		-- key side
+		color(accent)
+		love.graphics.rectangle("fill", x, y + depth, w, keyH, 14)
+		-- key top
+		color(Constants.COLORS.ENTITY.WHITE)
+		love.graphics.rectangle("fill", x, y + off, w, keyH, 14)
+		color(Constants.COLORS.ENTITY.BLUE0)
+		love.graphics.printf(k, x, y + off + (keyH - font:getHeight()) / 2, w, "center")
+		x = x + w
+		if i < #keys then
+			color(Constants.COLORS.ENTITY.WHITE)
+			love.graphics.printf("+", x, y + (keyH - font:getHeight()) / 2, gap, "center")
+			x = x + gap
+		end
+	end
+end
+
 function menu:draw()
 	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
 	local accent = self.attention == "player" and Constants.COLORS.ENTITY.BLUE2 or Constants.COLORS.ENTITY.RED1
@@ -162,17 +198,11 @@ function menu:draw()
 		love.graphics.setLineWidth(1)
 	end
 
-	-- title with a coloured shadow that follows whoever has attention
-	love.graphics.setFont(self.titleFont)
-	local shadow = self.attention == "player" and -6 or 6
-	color(accent, 0.8)
-	love.graphics.printf("ATTENTION SPAN", shadow, 74, W, "center")
-	color(Constants.COLORS.ENTITY.WHITE)
-	love.graphics.printf("ATTENTION SPAN", 0, 70, W, "center")
+	self:drawTitle(W, 56, accent)
 
 	love.graphics.setFont(self.tagFont)
 	color(Constants.COLORS.ENTITY.BLUE3)
-	love.graphics.printf("Shift your attention. Outwit the monster.", 0, 200, W, "center")
+	love.graphics.printf("Shift control. Outwit the monster.", 0, 200, W, "center")
 
 	if self.screen == "main" then
 		self:drawDemo(W / 2, 260)

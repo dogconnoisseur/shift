@@ -1,5 +1,5 @@
 function love.conf(t)
-	t.window.title = "Attention Span"
+	t.window.title = "Control Shift"
 	t.window.width = 1024
 	t.window.height = 768
 end
