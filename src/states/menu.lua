@@ -1,4 +1,5 @@
 local Constants = require("src.utils.constants")
+local Screen = require("src.screen")
 local Helpers = require("src.utils.helpers")
 local MenuPanel = require("src.ui.menu_panel")
 local drawBracket = require("src.ui.bracket")
@@ -184,7 +185,7 @@ function menu:drawTitle(W, y, accent)
 end
 
 function menu:draw()
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+	local W, H = Screen.W, Screen.H
 	local accent = self.attention == "player" and Constants.COLORS.ENTITY.BLUE2 or Constants.COLORS.ENTITY.RED1
 
 	color(Constants.COLORS.ENTITY.BLUE0)

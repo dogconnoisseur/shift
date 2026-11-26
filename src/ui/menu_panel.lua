@@ -4,6 +4,7 @@
 --
 -- options = { { label = "Resume", hint = "esc", keys = { "key:escape" }, signal = "unpause" }, ... }
 local Constants = require("src.utils.constants")
+local Screen = require("src.screen")
 local Helpers = require("src.utils.helpers")
 local Audio = require("src.audio")
 
@@ -78,7 +79,7 @@ end
 
 -- spec = { title, titleColor, subtitle, subtitleColor, footer = { lines } }
 function MenuPanel:draw(spec)
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+	local W, H = Screen.W, Screen.H
 	local footer = spec.footer or {}
 
 	love.graphics.setColor(0, 0, 0, 0.6)

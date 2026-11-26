@@ -8,15 +8,15 @@ local gameover = require("src.states.gameover")
 local win = require("src.states.win")
 local levels = require("src.levels")
 local Audio = require("src.audio")
+local Screen = require("src.screen")
 
 local helpers = require("src.utils.helpers")
 local constants = require("src.utils.constants")
 
-local canvas
-
 function love.load()
 	love.graphics.setDefaultFilter("nearest", "nearest")
 	Audio.load()
+	Screen.init()
 
 	GameState.registerEvents()
 	GameState.switch(menu)
@@ -55,15 +55,9 @@ function love.load()
 		end
 	end)
 
-	canvas = love.graphics.newCanvas()
-
-	love.graphics.setCanvas(canvas)
-
-	love.graphics.setCanvas()
-end
-
-function love.update(dt) end
-
-function love.draw()
-	love.graphics.draw(canvas, 0, 0)
+	-- draw every game state at a fixed 1024x768, scaled to fit the window
+	local drawStates = love.draw
+	love.draw = function()
+		Screen.draw(drawStates)
+	end
 end

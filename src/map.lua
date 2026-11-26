@@ -1,4 +1,5 @@
 local Grid = require("src.grid")
+local Screen = require("src.screen")
 local drawBracket = require("src.ui.bracket")
 
 local Map = {}
@@ -12,23 +13,17 @@ function Map:new()
 end
 
 -- images = { wall, door, spikes }
-function Map:init(level, canvas, images)
+function Map:init(level, images)
 	self.grid = Grid:new(level, images)
-	self.canvas = canvas
 
-	local screenWidth = love.graphics.getWidth()
-	local screenHeight = love.graphics.getHeight() - HUD_TOP - HUD_BOTTOM
+	local screenWidth = Screen.W
+	local screenHeight = Screen.H - HUD_TOP - HUD_BOTTOM
 	local levelWidth = self.grid:getTotalWidth()
 	local levelHeight = self.grid:getTotalHeight()
 
 	self.scale = math.max(1, math.floor(math.min(screenWidth / levelWidth, screenHeight / levelHeight)))
 	self.offsetX = math.floor((screenWidth - levelWidth * self.scale) / 2)
 	self.offsetY = HUD_TOP + math.floor((screenHeight - levelHeight * self.scale) / 2)
-
-	love.graphics.setCanvas(canvas)
-	love.graphics.clear()
-	self.grid:drawGrid()
-	love.graphics.setCanvas()
 end
 
 -- Screen-space rectangle of a board cell.
@@ -55,8 +50,9 @@ function Map:draw(view)
 	love.graphics.translate(self.offsetX, self.offsetY)
 	love.graphics.scale(self.scale, self.scale)
 
-	love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.draw(self.canvas)
+	-- the board is drawn fresh every frame (it's only ~100 tiles); a cached
+	-- canvas would be wiped whenever the window is resized
+	self.grid:drawGrid()
 
 	if view.showIntent and not s.outcome then
 		local fromIndex = s.intentWho == "monster" and s.m or s.p

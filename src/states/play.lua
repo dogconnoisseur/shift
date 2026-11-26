@@ -1,4 +1,5 @@
 local Constants = require("src.utils.constants")
+local Screen = require("src.screen")
 local Helpers = require("src.utils.helpers")
 local Rules = require("src.rules")
 local levels = require("src.levels")
@@ -70,7 +71,6 @@ function play:loadAssets()
 	self.font = love.graphics.newFont(18)
 	self.labelFont = love.graphics.newFont(14)
 	self.bigFont = love.graphics.newFont(28)
-	self.gridCanvas = love.graphics.newCanvas()
 end
 
 function play:enter()
@@ -115,7 +115,7 @@ function play:loadLevel(n)
 	monster = Monster:new(self.assets.monster)
 
 	map = Map:new()
-	map:init(self.L, self.gridCanvas, self.assets.tiles)
+	map:init(self.L, self.assets.tiles)
 
 	local pc, mc = map.grid:getCellCenter(self.s.p), map.grid:getCellCenter(self.s.m)
 	player:placeAt(pc.x, pc.y)
@@ -213,7 +213,7 @@ end
 
 -- Screen rectangles for whatever a tutorial step points at.
 function play:tutorialRects(focus)
-	local W = love.graphics.getWidth()
+	local W = Screen.W
 	local rects = {}
 	local function cell(i)
 		rects[#rects + 1] = map:cellRect(i)
@@ -281,7 +281,7 @@ function play:drawTutorial()
 		return
 	end
 	local step = self:tutorialCurrent()
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+	local W, H = Screen.W, Screen.H
 	local rects = self:tutorialRects(step.focus)
 	local pad = 6
 
@@ -428,7 +428,7 @@ end
 function play:draw()
 	local s = self.s
 	local steering = s.mode == Rules.MODE.STEER
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+	local W, H = Screen.W, Screen.H
 
 	color(Constants.COLORS.ENTITY.BLUE0)
 	love.graphics.rectangle("fill", 0, 0, W, H)
