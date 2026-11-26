@@ -3,6 +3,7 @@
 local Audio = { muted = false, sounds = {} }
 
 local RATE = 44100
+local VOLUME = 0.7 -- master volume
 local TAU = math.pi * 2
 
 local function square(phase)
@@ -80,7 +81,7 @@ function Audio.load()
 	s.tick = synth({ { dur = 0.03, from = 880, wave = triangle, vol = 0.2 } })
 	s.select = synth({ { dur = 0.05, from = 660, vol = 0.15 }, { dur = 0.08, from = 990, vol = 0.15 } })
 
-	love.audio.setVolume(0.7)
+	love.audio.setVolume(Audio.muted and 0 or VOLUME)
 end
 
 -- Sounds that play constantly get a small random pitch change each time so
@@ -100,11 +101,12 @@ function Audio.play(name)
 	src:play()
 end
 
+-- Mute by turning the master volume down rather than with love.audio.stop():
+-- stopping every source at once crashes the browser build (love.js bug
+-- "src.bufQueue is undefined"), freezing the game.
 function Audio.setMuted(muted)
 	Audio.muted = muted
-	if muted then
-		love.audio.stop()
-	end
+	love.audio.setVolume(muted and 0 or VOLUME)
 end
 
 return Audio

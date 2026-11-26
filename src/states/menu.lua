@@ -11,7 +11,7 @@ local menu = {}
 
 local ATTENTION_TIME = 1.3 -- seconds before the bracket hops to the other one
 local DEMO_CELLS = 7
-local DEMO_SCALE = 5
+local DEMO_SCALE = 4
 local CELL = Constants.CELL_DIMENSIONS.WIDTH
 
 local function color(hex, alpha)
@@ -26,10 +26,10 @@ function menu:enter()
 	self.flash = 0
 
 	if not self.titleFont then
-		self.titleFont = love.graphics.newFont(64)
-		self.tagFont = love.graphics.newFont(22)
-		self.smallFont = love.graphics.newFont(16)
-		self.labelFont = love.graphics.newFont(14)
+		self.titleFont = love.graphics.newFont(52)
+		self.tagFont = love.graphics.newFont(18)
+		self.smallFont = love.graphics.newFont(14)
+		self.labelFont = love.graphics.newFont(12)
 	end
 
 	-- reuse the game's sprites for the demo strip
@@ -160,7 +160,7 @@ function menu:drawTitle(W, y, accent)
 	local font = self.titleFont
 	love.graphics.setFont(font)
 	local word, key = "CONTROL", "SHIFT"
-	local padX, keyH, depth, gap = 30, 104, 12, 28
+	local padX, keyH, depth, gap = 24, 84, 10, 22
 
 	local wordW = font:getWidth(word)
 	local keyW = font:getWidth(key) + padX * 2
@@ -199,25 +199,25 @@ function menu:draw()
 		love.graphics.setLineWidth(1)
 	end
 
-	self:drawTitle(W, 56, accent)
+	self:drawTitle(W, 40, accent)
 
 	love.graphics.setFont(self.tagFont)
 	color(Constants.COLORS.ENTITY.BLUE3)
-	love.graphics.printf("Shift control. Outwit the monster.", 0, 200, W, "center")
+	love.graphics.printf("Shift control. Outwit the monster.", 0, 150, W, "center")
 
 	if self.screen == "main" then
-		self:drawDemo(W / 2, 260)
-		self.panel:drawOptions((W - MenuPanel.ROW_W) / 2, 440)
+		self:drawDemo(W / 2, 196)
+		self.panel:drawOptions((W - MenuPanel.ROW_W) / 2, 336)
 	else
 		love.graphics.setFont(self.tagFont)
 		color(Constants.COLORS.ENTITY.WHITE)
-		love.graphics.printf("SELECT LEVEL", 0, 260, W, "center")
-		self.panel:drawOptions((W - MenuPanel.ROW_W) / 2, 310)
+		love.graphics.printf("SELECT LEVEL", 0, 196, W, "center")
+		self.panel:drawOptions((W - MenuPanel.ROW_W) / 2, 232)
 	end
 
 	love.graphics.setFont(self.smallFont)
 	color(Constants.COLORS.ENTITY.WHITE, 0.45)
-	love.graphics.printf("arrows to choose    enter to select", 0, H - 40, W, "center")
+	love.graphics.printf("arrows to choose    enter to select", 0, H - 32, W, "center")
 end
 
 return menu

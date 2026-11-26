@@ -5,8 +5,8 @@ local drawBracket = require("src.ui.bracket")
 local Map = {}
 Map.__index = Map
 
-local HUD_TOP = 70
-local HUD_BOTTOM = 70
+local HUD_TOP = 56
+local HUD_BOTTOM = 58
 
 function Map:new()
 	return setmetatable({ grid = nil }, self)

@@ -68,9 +68,9 @@ function play:loadAssets()
 	if love.filesystem.getInfo("shift-assets/monster-walking-Sheet.png") then
 		self.assets.monster[Constants.MONSTER_STATES.WALKING] = sheet("shift-assets/monster-walking-Sheet.png")
 	end
-	self.font = love.graphics.newFont(18)
-	self.labelFont = love.graphics.newFont(14)
-	self.bigFont = love.graphics.newFont(28)
+	self.font = love.graphics.newFont(15)
+	self.labelFont = love.graphics.newFont(12)
+	self.bigFont = love.graphics.newFont(22)
 end
 
 function play:enter()
@@ -236,7 +236,7 @@ function play:tutorialRects(focus)
 			end
 		end
 	elseif focus == "shifts" then
-		rects[#rects + 1] = { x = W - 230, y = 12, w = 222, h = 60 }
+		rects[#rects + 1] = { x = W - 206, y = 8, w = 200, h = 52 }
 	end
 	return rects
 end
@@ -310,15 +310,15 @@ function play:drawTutorial()
 	-- text box: away from whatever is highlighted
 	local font = self.font
 	love.graphics.setFont(font)
-	local boxW = 600
+	local boxW = 520
 	local _, lines = font:getWrap(step.text, boxW - 40)
 	local lineH = font:getHeight()
 	local boxH = #lines * lineH + 64
 	local boxX = (W - boxW) / 2
-	local boxY = H - boxH - 90
+	local boxY = H - boxH - 70
 	local r = rects[1]
 	if r and r.y + r.h / 2 > H / 2 then
-		boxY = 90
+		boxY = 70
 	end
 
 	color(Constants.COLORS.ENTITY.BLUE0, 0.95)
@@ -456,15 +456,15 @@ function play:draw()
 	-- red frame while your attention is on the monster
 	if steering or self.shiftFlash > 0 then
 		color(Constants.COLORS.ENTITY.RED1, steering and 0.9 or self.shiftFlash * 3)
-		love.graphics.setLineWidth(8)
-		love.graphics.rectangle("line", 4, 4, W - 8, H - 8)
+		love.graphics.setLineWidth(6)
+		love.graphics.rectangle("line", 3, 3, W - 6, H - 6)
 		love.graphics.setLineWidth(1)
 	end
 
 	-- top HUD
 	love.graphics.setFont(self.bigFont)
 	color(Constants.COLORS.ENTITY.WHITE)
-	love.graphics.print(("%d. %s"):format(self.levelIndex, self.L.name), 24, 18)
+	love.graphics.print(("%d. %s"):format(self.levelIndex, self.L.name), 18, 14)
 
 	local status
 	if steering then
@@ -474,38 +474,38 @@ function play:draw()
 		color(Constants.COLORS.ENTITY.BLUE3)
 		status = "YOU"
 	end
-	love.graphics.printf(status, 0, 18, W, "center")
+	love.graphics.printf(status, 0, 14, W, "center")
 
 	-- shift charges
 	love.graphics.setFont(self.font)
 	color(Constants.COLORS.ENTITY.WHITE)
-	love.graphics.printf("SHIFTS", W - 220, 24, 100, "right")
+	love.graphics.printf("SHIFTS", W - 200, 18, 90, "right")
 	if self.L.shifts > 0 then
 		color(Constants.COLORS.ENTITY.WHITE, 0.6)
-		love.graphics.printf(("%d moves each"):format(self.L.steerTurns), W - 220, 48, 196, "right")
+		love.graphics.printf(("%d moves each"):format(self.L.steerTurns), W - 200, 38, 184, "right")
 		color(Constants.COLORS.ENTITY.WHITE)
 	end
 	for i = 1, self.L.shifts do
 		if i <= s.shifts then
 			color(Constants.COLORS.ENTITY.RED1)
-			love.graphics.circle("fill", W - 100 + (i - 1) * 26, 35, 9)
+			love.graphics.circle("fill", W - 96 + (i - 1) * 22, 27, 8)
 		else
 			color(Constants.COLORS.ENTITY.WHITE, 0.4)
-			love.graphics.circle("line", W - 100 + (i - 1) * 26, 35, 9)
+			love.graphics.circle("line", W - 96 + (i - 1) * 22, 27, 8)
 		end
 	end
 
 	-- bottom HUD
 	color(Constants.COLORS.ENTITY.BLUE3)
 	if self.L.hint then
-		love.graphics.printf(self.L.hint, 24, H - 62, W - 48, "center")
+		love.graphics.printf(self.L.hint, 16, H - 50, W - 32, "center")
 	end
 	color(Constants.COLORS.ENTITY.WHITE, 0.6)
 	love.graphics.printf(
 		"arrows/WASD move    space wait    shift control monster    R restart    esc pause",
-		24,
-		H - 32,
-		W - 48,
+		16,
+		H - 26,
+		W - 32,
 		"center"
 	)
 

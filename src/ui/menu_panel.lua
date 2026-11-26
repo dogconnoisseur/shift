@@ -1,6 +1,7 @@
 -- A centred panel with a title, optional subtitle, a selectable list of
 -- options and optional footer lines. Shared by the pause, game over and win
--- screens.
+-- screens; the main menu uses just its option list. Options can be chosen
+-- with the keyboard or by clicking them.
 --
 -- options = { { label = "Resume", hint = "esc", keys = { "key:escape" }, signal = "unpause" }, ... }
 local Constants = require("src.utils.constants")
@@ -11,8 +12,8 @@ local Audio = require("src.audio")
 local MenuPanel = {}
 MenuPanel.__index = MenuPanel
 
-local ROW_H, ROW_GAP, ROW_W = 48, 8, 340
-local PANEL_W = 520
+local ROW_H, ROW_GAP, ROW_W = 40, 6, 300
+local PANEL_W = 440
 local fonts
 
 local function color(hex, alpha)
@@ -23,10 +24,10 @@ end
 function MenuPanel.new(options)
 	if not fonts then
 		fonts = {
-			title = love.graphics.newFont(48),
-			subtitle = love.graphics.newFont(20),
-			option = love.graphics.newFont(24),
-			small = love.graphics.newFont(16),
+			title = love.graphics.newFont(40),
+			subtitle = love.graphics.newFont(17),
+			option = love.graphics.newFont(20),
+			small = love.graphics.newFont(14),
 		}
 	end
 
@@ -34,6 +35,7 @@ function MenuPanel.new(options)
 		up = { "key:up", "key:w" },
 		down = { "key:down", "key:s" },
 		select = { "key:return", "key:space", "button:a" },
+		click = { "mouse:1" },
 	}
 	for i, opt in ipairs(options) do
 		controls["option" .. i] = opt.keys
@@ -47,7 +49,35 @@ function MenuPanel.new(options)
 	-- keys held from the previous screen (e.g. the Escape that opened this one)
 	-- must not count as a fresh press
 	self.input:update()
+	-- only react to the mouse once it actually moves, so a cursor resting
+	-- over a button doesn't steal the keyboard selection when a menu opens
+	self.mouseX, self.mouseY = love.mouse.getPosition()
 	return self
+end
+
+-- Which option row (if any) is under the mouse. Row rectangles are recorded
+-- in drawOptions, in virtual screen coordinates.
+function MenuPanel:rowUnderMouse()
+	if not self.rows then
+		return nil
+	end
+	local mx, my = Screen.toVirtual(love.mouse.getPosition())
+	for i, r in ipairs(self.rows) do
+		if mx >= r.x and mx <= r.x + r.w and my >= r.y and my <= r.y + r.h then
+			return i
+		end
+	end
+end
+
+local handCursor
+local function setHandCursor(on)
+	if handCursor == nil then
+		local ok, cursor = pcall(love.mouse.getSystemCursor, "hand")
+		handCursor = ok and cursor or false
+	end
+	if handCursor then
+		love.mouse.setCursor(on and handCursor or nil)
+	end
 end
 
 -- Returns the chosen option, or nil.
@@ -65,12 +95,32 @@ function MenuPanel:update(dt)
 		Audio.play("tick")
 	end
 
+	-- mouse: hovering selects, clicking chooses
+	local hovered = self:rowUnderMouse()
+	local mx, my = love.mouse.getPosition()
+	if mx ~= self.mouseX or my ~= self.mouseY then
+		self.mouseX, self.mouseY = mx, my
+		if hovered and hovered ~= self.selected then
+			self.selected = hovered
+			Audio.play("tick")
+		end
+	end
+	setHandCursor(hovered ~= nil)
+	if input:pressed("click") and hovered then
+		self.selected = hovered
+		setHandCursor(false)
+		Audio.play("select")
+		return self.options[hovered]
+	end
+
 	if input:pressed("select") then
+		setHandCursor(false)
 		Audio.play("select")
 		return self.options[self.selected]
 	end
 	for i, opt in ipairs(self.options) do
 		if opt.keys and input:pressed("option" .. i) then
+			setHandCursor(false)
 			Audio.play("select")
 			return opt
 		end
@@ -86,10 +136,10 @@ function MenuPanel:draw(spec)
 	love.graphics.rectangle("fill", 0, 0, W, H)
 
 	-- layout, top to bottom; the panel is sized to fit
-	local titleH = 104
-	local subtitleH = spec.subtitle and 40 or 0
+	local titleH = 88
+	local subtitleH = spec.subtitle and 34 or 0
 	local optionsH = #self.options * (ROW_H + ROW_GAP)
-	local footerH = #footer > 0 and (20 + #footer * 24) or 0
+	local footerH = #footer > 0 and (18 + #footer * 21) or 0
 	local panelH = titleH + subtitleH + optionsH + footerH + 24
 	local px, py = (W - PANEL_W) / 2, (H - panelH) / 2
 
@@ -101,7 +151,7 @@ function MenuPanel:draw(spec)
 
 	love.graphics.setFont(fonts.title)
 	color(spec.titleColor or Constants.COLORS.ENTITY.WHITE)
-	love.graphics.printf(spec.title, px, py + 28, PANEL_W, "center")
+	love.graphics.printf(spec.title, px, py + 22, PANEL_W, "center")
 
 	local y = py + titleH
 	if spec.subtitle then
@@ -116,13 +166,13 @@ function MenuPanel:draw(spec)
 
 	if #footer > 0 then
 		love.graphics.setFont(fonts.small)
-		y = y + 20
+		y = y + 18
 		color(Constants.COLORS.ENTITY.BLUE2, 0.5)
 		love.graphics.setLineWidth(1)
-		love.graphics.line(px + 40, y - 10, px + PANEL_W - 40, y - 10)
+		love.graphics.line(px + 32, y - 9, px + PANEL_W - 32, y - 9)
 		color(Constants.COLORS.ENTITY.BLUE3, 0.85)
 		for i, line in ipairs(footer) do
-			love.graphics.printf(line, px, y + (i - 1) * 24, PANEL_W, "center")
+			love.graphics.printf(line, px, y + (i - 1) * 21, PANEL_W, "center")
 		end
 	end
 	love.graphics.setLineWidth(1)
@@ -131,8 +181,10 @@ end
 -- Draw just the option rows (no panel), top-left corner at x, y.
 function MenuPanel:drawOptions(rowX, y)
 	love.graphics.setFont(fonts.option)
+	self.rows = {}
 	for i, opt in ipairs(self.options) do
 		local ry = y + (i - 1) * (ROW_H + ROW_GAP)
+		self.rows[i] = { x = rowX, y = ry, w = ROW_W, h = ROW_H }
 		local active = i == self.selected
 		if active then
 			color(Constants.COLORS.ENTITY.RED1, 0.2 + 0.08 * math.sin(self.time * 5))
@@ -140,7 +192,7 @@ function MenuPanel:drawOptions(rowX, y)
 			color(Constants.COLORS.ENTITY.RED1)
 			love.graphics.setLineWidth(2)
 			love.graphics.rectangle("line", rowX, ry, ROW_W, ROW_H, 8)
-			love.graphics.polygon("fill", rowX + 16, ry + 16, rowX + 16, ry + 32, rowX + 26, ry + 24)
+			love.graphics.polygon("fill", rowX + 14, ry + ROW_H / 2 - 7, rowX + 14, ry + ROW_H / 2 + 7, rowX + 23, ry + ROW_H / 2)
 		end
 		local textY = ry + (ROW_H - fonts.option:getHeight()) / 2
 		color(Constants.COLORS.ENTITY.WHITE, active and 1 or 0.7)

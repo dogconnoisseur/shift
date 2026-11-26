@@ -53,26 +53,32 @@ build_web() {
 	npx --yes "love.js@$LOVEJS_VERSION" -c -t "$TITLE" -m 67108864 "$DIST/$NAME.love" "$out"
 
 	# Strip love.js's demo page down to just the game, so it fills the
-	# 1024x768 itch.io frame: no heading/footer, game colours while loading.
+	# itch.io frame: no heading/footer; the loading screen uses the game's
+	# colours and says "Control Shift ... Made with LÖVE".
 	cat >"$out/theme/love.css" <<'CSS'
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #241d40; }
 h1, footer { display: none; }
-/* scale the 1024x768 game (4:3) to fit whatever size the itch.io frame is;
-   the game is keyboard-only, so CSS scaling doesn't break any mouse input */
-#canvas, #loadingCanvas {
-	position: absolute; inset: 0; margin: auto;
-	width: min(100vw, calc(100vh * 4 / 3)) !important;
-	height: min(100vh, calc(100vw * 3 / 4)) !important;
-	border: 0 none; padding: 0;
+/* The game canvas fills the frame exactly. love.js sizes the game window from
+   this CSS size, so it must be whole pixels (100vw/100vh are), and the game
+   letterboxes itself (src/screen.lua): 1:1 in an 800x600 frame, scaled up in
+   fullscreen. highdpi in conf.lua makes it render at the real screen
+   resolution on 125%/150% displays. */
+#canvas {
+	position: absolute; inset: 0;
+	width: 100vw !important; height: 100vh !important;
+	display: block; visibility: hidden; border: 0 none; padding: 0;
 }
-#loadingCanvas { display: block; }
-#canvas { display: block; visibility: hidden; }
+#loadingCanvas {
+	position: absolute; inset: 0; display: block;
+	width: 100vw !important; height: 100vh !important; object-fit: contain;
+}
 CSS
 	sed -i \
-		-e 's/width="800" height="600"/width="1024" height="768"/' \
 		-e 's/rgb(142, 195, 227)/rgb(68, 56, 122)/' \
 		-e 's/rgb( 11, 86, 117 )/rgb(255, 236, 240)/' \
+		-e 's/"Powered By Emscripten\."/"Control Shift"/' \
+		-e 's/"Powered By LÖVE\."/"Made with LÖVE"/' \
 		"$out/index.html"
 	rm -f "$out/theme/bg.png"
 

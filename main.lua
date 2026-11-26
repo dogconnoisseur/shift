@@ -55,7 +55,7 @@ function love.load()
 		end
 	end)
 
-	-- draw every game state at a fixed 1024x768, scaled to fit the window
+	-- draw every game state at a fixed 800x600, scaled to fit the window
 	local drawStates = love.draw
 	love.draw = function()
 		Screen.draw(drawStates)

@@ -13,7 +13,7 @@ function win:enter(previous, outcome, isLastLevel)
 	self.isLastLevel = isLastLevel
 
 	local turns = previous and previous.s and previous.s.turns
-	self.message = (MESSAGES[outcome] or "Level clear") .. (turns and (" in %d moves."):format(turns) or ".")
+	self.message = (MESSAGES[outcome] or "Level clear") .. (turns and (" in %d %s."):format(turns, turns == 1 and "move" or "moves") or ".")
 
 	local options = {}
 	if isLastLevel then
