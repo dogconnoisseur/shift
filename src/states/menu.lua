@@ -20,7 +20,13 @@ function menu:update(dt)
 end
 
 function menu:draw()
-  love.graphics.print("press enter to continue", 10, 10)
+  local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.printf("SHIFT", 0, H / 2 - 60, W, "center")
+  love.graphics.printf("guide the player out, or shift your attention", 0, H / 2 - 20, W, "center")
+  love.graphics.printf("and walk the monster into the spikes", 0, H / 2, W, "center")
+  love.graphics.setColor(1, 1, 1, 0.7)
+  love.graphics.printf("press enter to start", 0, H / 2 + 50, W, "center")
 end
 
 return menu

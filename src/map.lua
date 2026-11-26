@@ -3,57 +3,80 @@ local Grid = require("src.grid")
 local Map = {}
 Map.__index = Map
 
-local scale
-local offsetX
-local offsetY
+local HUD_TOP = 70
+local HUD_BOTTOM = 70
 
 function Map:new()
-	local instance = {}
-
-	instance.grid = nil
-
-	setmetatable(instance, self)
-	return instance
+	return setmetatable({ grid = nil }, self)
 end
 
-function Map:init(width, height, entities, cellData, canvas)
-	self.grid = Grid:new(width, height, entities, cellData)
-
+function Map:init(level, canvas, wallImage)
+	self.grid = Grid:new(level, wallImage)
 	self.canvas = canvas
+
 	local screenWidth = love.graphics.getWidth()
-	local screenHeight = love.graphics.getHeight()
+	local screenHeight = love.graphics.getHeight() - HUD_TOP - HUD_BOTTOM
 	local levelWidth = self.grid:getTotalWidth()
 	local levelHeight = self.grid:getTotalHeight()
 
-	local scaleX = screenWidth / levelWidth
-	local scaleY = screenHeight / levelHeight
-	scale = math.floor(math.min(scaleX, scaleY))
+	self.scale = math.max(1, math.floor(math.min(screenWidth / levelWidth, screenHeight / levelHeight)))
+	self.offsetX = math.floor((screenWidth - levelWidth * self.scale) / 2)
+	self.offsetY = HUD_TOP + math.floor((screenHeight - levelHeight * self.scale) / 2)
 
-	offsetX = (screenWidth - (levelWidth * scale)) / 2
-	offsetY = (screenHeight - (levelHeight * scale)) / 2
-
-	love.graphics.setCanvas(canvas.gridCanvas)
+	love.graphics.setCanvas(canvas)
 	love.graphics.clear()
-	love.graphics.setColor(1, 1, 1, 1)
 	self.grid:drawGrid()
 	love.graphics.setCanvas()
 end
 
-function Map:draw()
-	love.graphics.push()
-	love.graphics.translate(offsetX, offsetY)
-
-	love.graphics.scale(scale, scale)
-	love.graphics.draw(self.canvas.gridCanvas)
-
-	self.grid:drawEntities()
-	self.grid:drawFogGrid()
-
-	love.graphics.pop()
+-- Screen-space rectangle of a board cell.
+function Map:cellRect(i)
+	local c = self.grid:getCellCoords(i)
+	return self:pointRect(c.x + self.grid.cellWidth / 2, c.y + self.grid.cellHeight / 2)
 end
 
-function Map:__tostring()
-	return Grid.__tostring(self)
+-- Screen-space rectangle of one cell centred on a board-space point.
+function Map:pointRect(x, y)
+	local w, h = self.grid.cellWidth * self.scale, self.grid.cellHeight * self.scale
+	return {
+		x = self.offsetX + x * self.scale - w / 2,
+		y = self.offsetY + y * self.scale - h / 2,
+		w = w,
+		h = h,
+	}
+end
+
+-- view = { player, monster, state, focusIndex, fog, time, attentionImage, focusEntity }
+function Map:draw(view)
+	local s = view.state
+	love.graphics.push()
+	love.graphics.translate(self.offsetX, self.offsetY)
+	love.graphics.scale(self.scale, self.scale)
+
+	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.draw(self.canvas)
+
+	if view.showIntent and not s.outcome then
+		local fromIndex = s.intentWho == "monster" and s.m or s.p
+		self.grid:drawIntent(fromIndex, s.intent, s.intentWho, view.time)
+	end
+
+	view.player:draw()
+	view.monster:draw()
+
+	if view.fog then
+		self.grid:drawFog(view.focusIndex, view.fog)
+	end
+
+	-- attention bracket frames whoever you're controlling
+	local e = view.focusEntity
+	if view.attentionImage and e then
+		local pulse = 1 + 0.08 * math.sin(view.time * 5)
+		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.draw(view.attentionImage, e.x, e.y, 0, pulse, pulse, 8, 8)
+	end
+
+	love.graphics.pop()
 end
 
 return Map

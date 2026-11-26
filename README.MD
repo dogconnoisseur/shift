@@ -20,3 +20,15 @@ fog of war and limited shifts
 you control player movement
 
 items, powerups and spells cards 
+
+---
+
+HOW IT PLAYS NOW
+
+- you move the player, the monster chases. its next step is always shown (red mark)
+- SHIFT spends a charge: for a few turns you steer the monster and the player runs on its own (blue mark)
+- win: reach the exit, or walk the monster onto spikes
+- lose: the monster reaches you, or you step on spikes
+
+levels live in src/levels/ as ascii maps (. floor  # wall  ^ spikes  E exit  P player  M monster)
+check every level is beatable with:  luajit tools/solve.lua

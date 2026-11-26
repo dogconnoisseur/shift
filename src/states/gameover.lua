@@ -1,22 +1,26 @@
 local gameover = {}
 
-local input
-function gameover:enter(previous)
-	local baton = require("lib.baton")
+local MESSAGES = {
+	caught = "IT GOT YOU",
+	player_spiked = "YOU STEPPED ON THE SPIKES",
+}
 
+local input
+function gameover:enter(previous, outcome)
 	self.from = previous
-	input = baton.new({
+	self.message = MESSAGES[outcome] or "GAME OVER"
+	input = require("lib.baton").new({
 		controls = {
-			unpause = { "key:escape" },
+			restart = { "key:r", "key:return", "key:space", "button:a" },
 		},
+		joystick = love.joystick.getJoysticks()[1],
 	})
 end
 
 function gameover:update(dt)
 	input:update()
-
-	if input:released("unpause") then
-		Signal.emit("unpause")
+	if input:pressed("restart") then
+		Signal.emit("restart")
 	end
 end
 
@@ -24,11 +28,13 @@ function gameover:draw()
 	if self.from and self.from.draw then
 		self.from:draw()
 	end
-
-	love.graphics.setColor(0, 0, 0, 0.5)
-	love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
-	love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.printf("GAME OVER", 0, love.graphics.getHeight() / 2 - 12, love.graphics.getWidth(), "center")
+	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
+	love.graphics.setColor(0, 0, 0, 0.6)
+	love.graphics.rectangle("fill", 0, 0, W, H)
+	love.graphics.setColor(1, 0.58, 0.69, 1)
+	love.graphics.printf(self.message, 0, H / 2 - 30, W, "center")
+	love.graphics.setColor(1, 1, 1, 0.8)
+	love.graphics.printf("press R to try again", 0, H / 2 + 10, W, "center")
 end
 
 return gameover

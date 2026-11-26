@@ -1,235 +1,150 @@
+-- Rendering for the board. Game logic lives in src/rules.lua.
 local Constants = require("src.utils.constants")
 local Helpers = require("src.utils.helpers")
+local Rules = require("src.rules")
 
 local Grid = {}
 Grid.__index = Grid
 
-function Grid:new(width, height, entities, cellData)
-	local instance = {}
+local CW, CH = Constants.CELL_DIMENSIONS.WIDTH, Constants.CELL_DIMENSIONS.HEIGHT
 
-	instance.width = width
-	instance.height = height
-	instance.cellWidth = Constants.CELL_DIMENSIONS.WIDTH
-	instance.cellHeight = Constants.CELL_DIMENSIONS.HEIGHT
-	instance.entities = entities
-	instance.grid = cellData
-
-	instance.fogGrid = {}
-	instance.prevVisible = {}
-	instance.visibleRadius = 2
-
-	setmetatable(instance, self)
-	Grid.init(instance)
+function Grid:new(level, wallImage)
+	local instance = setmetatable({}, self)
+	instance.L = level
+	instance.width = level.width
+	instance.height = level.height
+	instance.cellWidth = CW
+	instance.cellHeight = CH
+	instance.wallImage = wallImage
+	instance.explored = {}
 	return instance
 end
 
-function Grid.init(self)
-	for i = 1, self.width * self.height + 1 do
-		self.fogGrid[i] = 0
-	end
-	local playeri = self:getEntityCell(Constants.ENTITY_IDS.PLAYER)
-	self.fogGrid[playeri] = 1
-	self:setVisibility(playeri)
-	self.prevVisible = self:getVisibleCells(playeri, self.visibleRadius)
-
-	for i, v in ipairs(self.grid) do
-		if v == Constants.ENTITY_IDS.MONSTER then
-			self.monsterIndex = i
-		else
-			if v == Constants.ENTITY_IDS.PLAYER then
-				self.playerIndex = i
-			end
-		end
-	end
+local function setHex(hex, alpha)
+	local r, g, b = Helpers.hexToRGB(hex)
+	love.graphics.setColor(r, g, b, alpha or 1)
 end
 
-function Grid:isEmpty() end
-
-function Grid:drawFogGrid()
-	for i = 0, #self.fogGrid - 1 do
-		local coords = self:getCellCoords(i)
-		if self.fogGrid[i] == 0 then
-			love.graphics.setColor(Helpers.hexToRGB(Constants.COLORS.ENTITY.BLUE0))
-		else
-			love.graphics.setColor(1, 1, 1, 0)
-		end
-		love.graphics.rectangle(
-			"fill",
-			coords.x,
-			coords.y,
-			Constants.CELL_DIMENSIONS.WIDTH,
-			Constants.CELL_DIMENSIONS.HEIGHT
-		)
-	end
-end
-
+-- Static layer: floor checkerboard, walls, spikes, exit. Drawn once to a canvas.
 function Grid:drawGrid()
-	local currentY
-	local currentX
-	for i = 0, #self.grid - 1 do
-		currentX = i % self.width
-		currentY = math.floor(i / self.width)
-		if currentY % 2 == 0 then
-			if i % 2 == 0 then
-				love.graphics.setColor(Helpers.hexToRGB(Constants.COLORS.BACKGROUND.DARK))
-			else
-				love.graphics.setColor(Helpers.hexToRGB(Constants.COLORS.BACKGROUND.LIGHT))
-			end
+	local T = Rules.TILE
+	for i = 1, self.width * self.height do
+		local c = self:getCellCoords(i)
+		local x, y = Rules.toXY(self.L, i)
+		local tile = self.L.tiles[i]
+
+		if (x + y) % 2 == 0 then
+			setHex(Constants.COLORS.BACKGROUND.DARK)
 		else
-			if i % 2 ~= 0 then
-				love.graphics.setColor(Helpers.hexToRGB(Constants.COLORS.BACKGROUND.DARK))
-			else
-				love.graphics.setColor(Helpers.hexToRGB(Constants.COLORS.BACKGROUND.LIGHT))
-			end
+			setHex(Constants.COLORS.BACKGROUND.LIGHT)
 		end
-		love.graphics.rectangle(
+		love.graphics.rectangle("fill", c.x, c.y, CW, CH)
+
+		if tile == T.WALL then
+			if self.wallImage then
+				love.graphics.setColor(1, 1, 1, 1)
+				love.graphics.draw(self.wallImage, c.x, c.y)
+			else
+				setHex(Constants.COLORS.ENTITY.RED0)
+				love.graphics.rectangle("fill", c.x, c.y, CW, CH)
+			end
+		elseif tile == T.TRAP then
+			setHex(Constants.COLORS.ENTITY.RED0)
+			love.graphics.rectangle("fill", c.x + 1, c.y + 1, CW - 2, CH - 2)
+			setHex(Constants.COLORS.ENTITY.RED2)
+			for s = 0, 2 do
+				local sx = c.x + 2 + s * 4
+				love.graphics.polygon("fill", sx, c.y + 13, sx + 2, c.y + 4, sx + 4, c.y + 13)
+			end
+		elseif tile == T.EXIT then
+			setHex(Constants.COLORS.ENTITY.BLUE1)
+			love.graphics.rectangle("fill", c.x + 1, c.y + 1, CW - 2, CH - 2)
+			setHex(Constants.COLORS.ENTITY.BLUE3)
+			love.graphics.rectangle("fill", c.x + 4, c.y + 3, CW - 8, CH - 3)
+			setHex(Constants.COLORS.ENTITY.BLUE0)
+			love.graphics.rectangle("fill", c.x + 9, c.y + 9, 2, 2)
+		end
+	end
+end
+
+-- Highlight the cell the AI-driven entity has committed to moving into.
+function Grid:drawIntent(fromIndex, toIndex, who, time)
+	local color = who == "monster" and Constants.COLORS.ENTITY.RED1 or Constants.COLORS.ENTITY.BLUE2
+	local pulse = 0.35 + 0.2 * math.sin(time * 6)
+	local c = self:getCellCoords(toIndex)
+	setHex(color, pulse)
+	love.graphics.rectangle("fill", c.x, c.y, CW, CH)
+	setHex(color, 0.9)
+	love.graphics.setLineWidth(1)
+	love.graphics.rectangle("line", c.x + 0.5, c.y + 0.5, CW - 1, CH - 1)
+
+	if fromIndex ~= toIndex then
+		local a, b = self:getCellCenter(fromIndex), self:getCellCenter(toIndex)
+		local dx, dy = (b.x - a.x) / CW, (b.y - a.y) / CH
+		-- small arrow head on the edge between the two cells
+		local mx, my = (a.x + b.x) / 2, (a.y + b.y) / 2
+		local px, py = -dy, dx
+		love.graphics.polygon(
 			"fill",
-			currentX * Constants.CELL_DIMENSIONS.WIDTH,
-			currentY * Constants.CELL_DIMENSIONS.HEIGHT,
-			Constants.CELL_DIMENSIONS.WIDTH,
-			Constants.CELL_DIMENSIONS.HEIGHT
+			mx + dx * 3,
+			my + dy * 3,
+			mx - dx * 2 + px * 3,
+			my - dy * 2 + py * 3,
+			mx - dx * 2 - px * 3,
+			my - dy * 2 - py * 3
 		)
 	end
 end
 
-function Grid:drawEntities()
+-- Fog around whichever entity has your attention. Cells you have seen before
+-- stay dimly visible; cells never seen are fully dark.
+function Grid:drawFog(centerIndex, radius)
+	local visible = {}
+	for _, i in ipairs(self:getVisibleCells(centerIndex, radius)) do
+		visible[i] = true
+		self.explored[i] = true
+	end
 	for i = 1, self.width * self.height do
-		if self.grid[i] ~= 0 then
-			local coords = self:getCellCenter(i)
-			local entity = self:getEntity(i)
-			entity:draw(coords.x, coords.y)
+		if not visible[i] then
+			local c = self:getCellCoords(i)
+			setHex(Constants.COLORS.ENTITY.BLUE0, self.explored[i] and 0.8 or 1)
+			love.graphics.rectangle("fill", c.x, c.y, CW, CH)
 		end
 	end
 end
 
-function Grid:getEntityCell(entityID)
-	for i, v in ipairs(self.grid) do
-		if v == entityID then
-			return i
-		end
-	end
-	return -1
-end
-
-function Grid:moveEntity(target, i, entityID)
-	if self:isValidMoveCell(i, target) then
-		local entity = self.grid[i]
-		self.grid[i] = 0
-		self.grid[target] = entity
-		if entityID == Constants.ENTITY_IDS.PLAYER then
-			self.fogGrid[target] = entity
-			self:setVisibility(target)
-			self.playerIndex = target
-		elseif entityID == Constants.ENTITY_IDS.MONSTER then
-			self.monsterIndex = target
-		end
-		return target
-	end
-	return nil
-end
-
-function Grid:isValidMoveCell(start, target)
-	start = start - 1
-	target = target - 1
-	return target >= 0
-		and target < self.width * self.height
-		and (math.floor(start / self.width) == math.floor(target / self.width) or start % self.width == target % self.width)
-		and self.grid[target + 1] ~= 3
-end
-
-function Grid:setVisibility(i, show)
-	local visable = self:getVisibleCells(i, self.visibleRadius)
-
-	for c = 1, #self.prevVisible do
-		self.fogGrid[self.prevVisible[c]] = 0
-	end
-
-	for c = 1, #visable do
-		self.fogGrid[visable[c]] = 1
-	end
-	self.prevVisible = visable
-end
-
-function Grid:getVisibleCells(playerIndex, radius)
+function Grid:getVisibleCells(index, radius)
 	local result = {}
-	local visited = {}
-
-	-- 1. Convert the player's 1D index into 2D grid coordinates (1-based)
-	local playerX = ((playerIndex - 1) % self.width) + 1
-	local playerY = math.floor((playerIndex - 1) / self.width) + 1
-
-	-- 2. Loop through a bounding box around those coordinates
+	local cx, cy = Rules.toXY(self.L, index)
 	for dy = -radius, radius do
 		for dx = -radius, radius do
-			-- Optional: Use Manhattan distance for a diamond shape instead of a square
 			if math.abs(dx) + math.abs(dy) <= radius then
-				local targetX = playerX + dx
-				local targetY = playerY + dy
-
-				-- 3. Strict boundary check prevents leaking past edges or top row
-				if targetX >= 1 and targetX <= self.width and targetY >= 1 and targetY <= self.height then
-					-- 4. Convert safe 2D coordinates back into a 1D array index
-					local index = targetX + (targetY - 1) * self.width
-
-					if not visited[index] then
-						visited[index] = true
-						table.insert(result, index)
-					end
+				local x, y = cx + dx, cy + dy
+				if x >= 1 and x <= self.width and y >= 1 and y <= self.height then
+					result[#result + 1] = Rules.toIndex(self.L, x, y)
 				end
 			end
 		end
 	end
-
 	return result
 end
 
-function Grid:isSameRow(i, target)
-	return target > 0
-		and target <= self.width * self.height
-		and math.floor((i - 1) / self.width) == math.floor((target - 1) / self.width)
-end
-
-function Grid:isSameCol(i, target)
-	return i % self.width == target % self.width
-end
-
-function Grid:getEntity(i)
-	return self.entities[self.grid[i]]
-end
-
 function Grid:getCellCoords(i)
-	i = i - 1
-	local currentX = i % self.width * Constants.CELL_DIMENSIONS.WIDTH
-	local currentY = math.floor(i / self.width) * Constants.CELL_DIMENSIONS.HEIGHT
-	return { x = currentX, y = currentY }
+	local x, y = Rules.toXY(self.L, i)
+	return { x = (x - 1) * CW, y = (y - 1) * CH }
 end
 
 function Grid:getCellCenter(i)
-	local coords = self:getCellCoords(i)
-	local centerX = coords.x + (self.cellWidth / 2)
-	local centerY = coords.y + (self.cellHeight / 2)
-	return { x = centerX, y = centerY }
+	local c = self:getCellCoords(i)
+	return { x = c.x + CW / 2, y = c.y + CH / 2 }
 end
 
 function Grid:getTotalWidth()
-	return self.width * self.cellWidth
+	return self.width * CW
 end
 
 function Grid:getTotalHeight()
-	return self.height * self.cellHeight
-end
-
-function Grid:getPosition(entityID)
-	for i = 1, #self.grid do
-		if self.grid[i] == entityID then
-			return i
-		end
-	end
-	return nil
-end
-
-function Grid:__tostring()
-	return "[ " .. table.concat(self.grid, ", ") .. " ]"
+	return self.height * CH
 end
 
 return Grid

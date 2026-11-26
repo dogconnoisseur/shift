@@ -17,7 +17,7 @@ end
 function pause:update(dt)
 	input:update()
 
-	if input:released("unpause") then
+	if input:pressed("unpause") then
 		Signal.emit("unpause")
 	end
 end

@@ -1,5 +1,3 @@
-local vector = require("lib.hump.vector")
-
 local Constants = require("src.utils.constants")
 
 local Entity = {}
@@ -10,7 +8,7 @@ function Entity.new(self, name, sprite, initialState)
 
 	instance.name = name
 	instance.sight = nil
-	instance.position = vector(400, 400)
+	instance.x, instance.y = 0, 0
 	if sprite then
 		instance.sprite = sprite
 	end
@@ -37,7 +35,34 @@ function Entity:setState(newState)
 	self:applyStateSprite()
 end
 
+-- Snap to a pixel position (cell center).
+function Entity:placeAt(x, y)
+	self.x, self.y = x, y
+	self.tween = nil
+end
+
+-- Slide to a pixel position over `duration` seconds.
+function Entity:moveTo(x, y, duration)
+	self.tween = { fromX = self.x, fromY = self.y, toX = x, toY = y, t = 0, d = duration }
+end
+
+function Entity:isMoving()
+	return self.tween ~= nil
+end
+
 function Entity:update(dt)
+	if self.tween then
+		local tw = self.tween
+		tw.t = tw.t + dt
+		local k = math.min(1, tw.t / tw.d)
+		k = 1 - (1 - k) * (1 - k) -- ease out
+		self.x = tw.fromX + (tw.toX - tw.fromX) * k
+		self.y = tw.fromY + (tw.toY - tw.fromY) * k
+		if tw.t >= tw.d then
+			self.tween = nil
+		end
+	end
+
 	self.animTimer = self.animTimer + dt
 	if self.animTimer >= self.frameDuration then
 		self.animTimer = self.animTimer - self.frameDuration
@@ -49,7 +74,11 @@ function Entity:update(dt)
 end
 
 function Entity:draw(x, y)
+	x, y = x or self.x, y or self.y
 	love.graphics.setColor(1, 1, 1, 1)
+	if self.currentFrame > #self.quads[self.facing] then
+		self.currentFrame = 1
+	end
 	local _, _, qWidth, qHeight = self.quads[self.facing][self.currentFrame]:getViewport()
 
 	love.graphics.draw(
