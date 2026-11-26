@@ -147,40 +147,35 @@ function menu:drawDemo(cx, y)
 	label("MONSTER", self.monster.x, self.attention == "monster", Constants.COLORS.ENTITY.RED1)
 end
 
--- Title drawn as two keyboard keys: CTRL + SHIFT. The key sides take the
--- colour of whoever has attention, and SHIFT presses down on every shift.
+-- Title: the word CONTROL followed by a SHIFT keycap (SHIFT is the real key
+-- you press in the game). The key side takes the colour of whoever has
+-- attention, and the key presses down on every shift.
 function menu:drawTitle(W, y, accent)
 	local font = self.titleFont
 	love.graphics.setFont(font)
-	local keys = { "CTRL", "SHIFT" }
-	local padX, keyH, depth, gap = 30, 104, 12, 72
+	local word, key = "CONTROL", "SHIFT"
+	local padX, keyH, depth, gap = 30, 104, 12, 28
 
-	local widths, total = {}, gap
-	for i, k in ipairs(keys) do
-		widths[i] = font:getWidth(k) + padX * 2
-		total = total + widths[i]
-	end
+	local wordW = font:getWidth(word)
+	local keyW = font:getWidth(key) + padX * 2
+	local x = (W - (wordW + gap + keyW)) / 2
+	local textY = y + (keyH - font:getHeight()) / 2
 
-	local x = (W - total) / 2
-	for i, k in ipairs(keys) do
-		local w = widths[i]
-		local pressed = i == 2 and self.flash > 0
-		local off = pressed and depth - 3 or 0
-		-- key side
-		color(accent)
-		love.graphics.rectangle("fill", x, y + depth, w, keyH, 14)
-		-- key top
-		color(Constants.COLORS.ENTITY.WHITE)
-		love.graphics.rectangle("fill", x, y + off, w, keyH, 14)
-		color(Constants.COLORS.ENTITY.BLUE0)
-		love.graphics.printf(k, x, y + off + (keyH - font:getHeight()) / 2, w, "center")
-		x = x + w
-		if i < #keys then
-			color(Constants.COLORS.ENTITY.WHITE)
-			love.graphics.printf("+", x, y + (keyH - font:getHeight()) / 2, gap, "center")
-			x = x + gap
-		end
-	end
+	-- the word, with a shadow in the attention colour
+	color(accent, 0.8)
+	love.graphics.print(word, x + 4, textY + 4)
+	color(Constants.COLORS.ENTITY.WHITE)
+	love.graphics.print(word, x, textY)
+	x = x + wordW + gap
+
+	-- the SHIFT key
+	local off = self.flash > 0 and depth - 3 or 0
+	color(accent)
+	love.graphics.rectangle("fill", x, y + depth, keyW, keyH, 14)
+	color(Constants.COLORS.ENTITY.WHITE)
+	love.graphics.rectangle("fill", x, y + off, keyW, keyH, 14)
+	color(Constants.COLORS.ENTITY.BLUE0)
+	love.graphics.printf(key, x, textY + off, keyW, "center")
 end
 
 function menu:draw()
