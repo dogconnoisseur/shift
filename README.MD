@@ -37,6 +37,19 @@ check every level is beatable with:  luajit tools/solve.lua
 
 ---
 
+AI USE
+
+i used Claude (Anthropic's AI assistant) as a coding assistant. it wrote a large part
+of the code with me: the turn rules and AI, the level solver (tools/solve.lua), the
+menus and tutorial, the sound effects (generated in code, src/audio.lua, not with AI
+audio tools) and the build script (tools/build.sh). it also helped design some levels
+and polish the UI.
+
+i came up with the concept, made all the art, and directed and reviewed the work.
+no AI-generated art.
+
+---
+
 LICENSE
 
 - code (main.lua, conf.lua, src/, tools/): MIT, see LICENSE
