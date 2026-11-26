@@ -9,8 +9,12 @@ local Map = require("src.map")
 local play = {}
 play.levelIndex = 1
 play.tutorialSeen = {}
+play.cleared = {} -- levels beaten this session, shown in level select
 
 local STEP_TIME = 0.14 -- seconds per animated move
+local LABEL_TIME_START = 2 -- "YOU" / "MONSTER" labels at level start...
+local LABEL_TIME_SHIFT = 1.5 -- ...and after every shift
+local LABEL_FADE = 0.5 -- labels fade out over the last half second
 local FACING = {
 	up = Constants.ENTITY_DIRECTION_IDS.UP,
 	down = Constants.ENTITY_DIRECTION_IDS.DOWN,
@@ -57,6 +61,7 @@ function play:loadAssets()
 		self.assets.monster[Constants.MONSTER_STATES.WALKING] = sheet("shift-assets/monster-walking-Sheet.png")
 	end
 	self.font = love.graphics.newFont(18)
+	self.labelFont = love.graphics.newFont(14)
 	self.bigFont = love.graphics.newFont(28)
 	self.gridCanvas = love.graphics.newCanvas()
 end
@@ -89,6 +94,7 @@ function play:loadLevel(n)
 	self.wait = 0
 	self.time = 0
 	self.shiftFlash = 0
+	self.labelTimer = LABEL_TIME_START
 	-- tutorials only play the first time you reach a level, not on restarts
 	self.tutorial = not play.tutorialSeen[n] and levels[n].tutorial or nil
 	self.tutorialStep = 1
@@ -124,6 +130,12 @@ end
 function play:update(dt)
 	self.time = self.time + dt
 	self.shiftFlash = math.max(0, self.shiftFlash - dt)
+	if self:tutorialCurrent() then
+		-- keep the labels up for the whole tutorial, then fade after it ends
+		self.labelTimer = math.max(self.labelTimer, LABEL_TIME_SHIFT)
+	else
+		self.labelTimer = math.max(0, self.labelTimer - dt)
+	end
 	input:update()
 	player:update(dt)
 	monster:update(dt)
@@ -173,6 +185,10 @@ function play:update(dt)
 	end
 end
 
+function play:tutorialShowing()
+	return self:tutorialCurrent() ~= nil and not self:isBusy()
+end
+
 function play:tutorialCurrent()
 	return self.tutorial and self.tutorial[self.tutorialStep]
 end
@@ -207,11 +223,46 @@ function play:tutorialRects(focus)
 	return rects
 end
 
-function play:drawTutorial()
-	local step = self:tutorialCurrent()
-	if not step or self:isBusy() then
+-- Name tags under the two characters, shown briefly so you always know who
+-- you're controlling. The one you control is bright, the other dim.
+function play:drawLabels(steering)
+	if self.labelTimer <= 0 then
 		return
 	end
+	local fade = math.min(1, self.labelTimer / LABEL_FADE)
+	local focus = steering and self.s.m or self.s.p
+	local fx, fy = Rules.toXY(self.L, focus)
+	love.graphics.setFont(self.labelFont)
+	local textH = self.labelFont:getHeight()
+
+	local function label(text, entity, index, hex, active)
+		-- never reveal a character hidden in the fog
+		if self.L.fog then
+			local x, y = Rules.toXY(self.L, index)
+			if math.abs(x - fx) + math.abs(y - fy) > self.L.fog then
+				return
+			end
+		end
+		local r = map:pointRect(entity.x, entity.y)
+		local w = self.labelFont:getWidth(text) + 14
+		local lx = math.floor(r.x + r.w / 2 - w / 2)
+		local ly = math.floor(r.y + r.h + 2)
+		local alpha = fade * (active and 1 or 0.45)
+		color(Constants.COLORS.ENTITY.BLUE0, 0.85 * alpha)
+		love.graphics.rectangle("fill", lx, ly, w, textH + 4, 4)
+		color(hex, alpha)
+		love.graphics.printf(text, lx, ly + 2, w, "center")
+	end
+
+	label("YOU", player, self.s.p, Constants.COLORS.ENTITY.BLUE2, not steering)
+	label("MONSTER", monster, self.s.m, Constants.COLORS.ENTITY.RED1, steering)
+end
+
+function play:drawTutorial()
+	if not self:tutorialShowing() then
+		return
+	end
+	local step = self:tutorialCurrent()
 	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
 	local rects = self:tutorialRects(step.focus)
 	local pad = 6
@@ -235,6 +286,8 @@ function play:drawTutorial()
 		love.graphics.rectangle("line", r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, 6)
 	end
 	love.graphics.setLineWidth(1)
+
+	self:drawLabels(self.s.mode == Rules.MODE.STEER)
 
 	-- text box: away from whatever is highlighted
 	local font = self.font
@@ -307,6 +360,7 @@ function play:runQueue(dt)
 		end
 	elseif ev.type == "shift" then
 		self.shiftFlash = 0.25
+		self.labelTimer = LABEL_TIME_SHIFT
 	elseif ev.type == "outcome" and ev.outcome then
 		if Rules.isWin(ev.outcome) then
 			Signal.emit("win", ev.outcome, self.levelIndex == #levels)
@@ -349,6 +403,11 @@ function play:draw()
 		attentionImage = self.assets.attention,
 		showIntent = not self:isBusy(),
 	})
+
+	-- during a tutorial the labels are drawn above its dimming instead
+	if not self:tutorialShowing() then
+		self:drawLabels(steering)
+	end
 
 	-- red frame while your attention is on the monster
 	if steering or self.shiftFlash > 0 then

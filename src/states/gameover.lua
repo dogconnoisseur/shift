@@ -1,26 +1,26 @@
+local Constants = require("src.utils.constants")
+local MenuPanel = require("src.ui.menu_panel")
+
 local gameover = {}
 
 local MESSAGES = {
-	caught = "IT GOT YOU",
-	player_spiked = "YOU STEPPED ON THE SPIKES",
+	caught = "The monster got you.",
+	player_spiked = "You stepped on the spikes.",
 }
 
-local input
 function gameover:enter(previous, outcome)
 	self.from = previous
-	self.message = MESSAGES[outcome] or "GAME OVER"
-	input = require("lib.baton").new({
-		controls = {
-			restart = { "key:r", "key:return", "key:space", "button:a" },
-		},
-		joystick = love.joystick.getJoysticks()[1],
+	self.message = MESSAGES[outcome] or "You didn't make it."
+	self.panel = MenuPanel.new({
+		{ label = "Try again", hint = "R", keys = { "key:r" }, signal = "restart" },
+		{ label = "Main menu", hint = "M", keys = { "key:m", "key:escape" }, signal = "tomenu" },
 	})
 end
 
 function gameover:update(dt)
-	input:update()
-	if input:pressed("restart") then
-		Signal.emit("restart")
+	local chosen = self.panel:update(dt)
+	if chosen then
+		Signal.emit(chosen.signal)
 	end
 end
 
@@ -28,13 +28,12 @@ function gameover:draw()
 	if self.from and self.from.draw then
 		self.from:draw()
 	end
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
-	love.graphics.setColor(0, 0, 0, 0.6)
-	love.graphics.rectangle("fill", 0, 0, W, H)
-	love.graphics.setColor(1, 0.58, 0.69, 1)
-	love.graphics.printf(self.message, 0, H / 2 - 30, W, "center")
-	love.graphics.setColor(1, 1, 1, 0.8)
-	love.graphics.printf("press R to try again", 0, H / 2 + 10, W, "center")
+	self.panel:draw({
+		title = "GAME OVER",
+		titleColor = Constants.COLORS.ENTITY.RED1,
+		subtitle = self.message,
+		footer = { "Tip: never end your move on the red square." },
+	})
 end
 
 return gameover

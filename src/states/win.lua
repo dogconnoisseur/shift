@@ -1,30 +1,37 @@
+local Constants = require("src.utils.constants")
+local MenuPanel = require("src.ui.menu_panel")
+
 local win = {}
 
 local MESSAGES = {
-	monster_spiked = "THE MONSTER HIT THE SPIKES",
-	escaped = "YOU ESCAPED",
+	monster_spiked = "The monster hit the spikes",
+	escaped = "You escaped",
 }
 
-local input
 function win:enter(previous, outcome, isLastLevel)
 	self.from = previous
-	self.message = MESSAGES[outcome] or "LEVEL CLEAR"
 	self.isLastLevel = isLastLevel
-	input = require("lib.baton").new({
-		controls = {
-			next = { "key:return", "key:space", "button:a" },
-			restart = { "key:r" },
-		},
-		joystick = love.joystick.getJoysticks()[1],
-	})
+
+	local turns = previous and previous.s and previous.s.turns
+	self.message = (MESSAGES[outcome] or "Level clear") .. (turns and (" in %d moves."):format(turns) or ".")
+
+	local options = {}
+	if isLastLevel then
+		options[#options + 1] = { label = "Back to menu", hint = "enter", signal = "nextlevel" }
+	else
+		options[#options + 1] = { label = "Next level", hint = "enter", signal = "nextlevel" }
+	end
+	options[#options + 1] = { label = "Replay level", hint = "R", keys = { "key:r" }, signal = "restart" }
+	if not isLastLevel then
+		options[#options + 1] = { label = "Main menu", hint = "M", keys = { "key:m", "key:escape" }, signal = "tomenu" }
+	end
+	self.panel = MenuPanel.new(options)
 end
 
 function win:update(dt)
-	input:update()
-	if input:pressed("next") then
-		Signal.emit("nextlevel")
-	elseif input:pressed("restart") then
-		Signal.emit("restart")
+	local chosen = self.panel:update(dt)
+	if chosen then
+		Signal.emit(chosen.signal)
 	end
 end
 
@@ -32,14 +39,12 @@ function win:draw()
 	if self.from and self.from.draw then
 		self.from:draw()
 	end
-	local W, H = love.graphics.getWidth(), love.graphics.getHeight()
-	love.graphics.setColor(0, 0, 0, 0.6)
-	love.graphics.rectangle("fill", 0, 0, W, H)
-	love.graphics.setColor(0.59, 0.7, 0.99, 1)
-	love.graphics.printf(self.message, 0, H / 2 - 30, W, "center")
-	love.graphics.setColor(1, 1, 1, 0.8)
-	local next = self.isLastLevel and "you beat every level! enter for the menu" or "enter for the next level"
-	love.graphics.printf(next .. "    R replay", 0, H / 2 + 10, W, "center")
+	self.panel:draw({
+		title = self.isLastLevel and "YOU BEAT SHIFT" or "LEVEL CLEAR",
+		titleColor = Constants.COLORS.ENTITY.BLUE2,
+		subtitle = self.message,
+		footer = self.isLastLevel and { "Thanks for playing!" } or nil,
+	})
 end
 
 return win

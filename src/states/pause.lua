@@ -1,24 +1,27 @@
+local MenuPanel = require("src.ui.menu_panel")
+
 local pause = {}
 
-local input
-function pause:enter(previous)
-	local baton = require("lib.baton")
+local RULES = {
+	"Move with arrows / WASD. Space waits a turn.",
+	"Red square: where the monster steps next.",
+	"SHIFT: control the monster for a few moves.",
+	"Win: reach the door, or walk the monster onto spikes.",
+}
 
-	if previous then
-		self.from = previous
-	end
-	input = baton.new({
-		controls = {
-			unpause = { "key:escape" },
-		},
+function pause:enter(previous)
+	self.from = previous
+	self.panel = MenuPanel.new({
+		{ label = "Resume", hint = "esc", keys = { "key:escape", "button:start" }, signal = "unpause" },
+		{ label = "Restart level", hint = "R", keys = { "key:r" }, signal = "restart" },
+		{ label = "Main menu", hint = "M", keys = { "key:m" }, signal = "tomenu" },
 	})
 end
 
 function pause:update(dt)
-	input:update()
-
-	if input:pressed("unpause") then
-		Signal.emit("unpause")
+	local chosen = self.panel:update(dt)
+	if chosen then
+		Signal.emit(chosen.signal)
 	end
 end
 
@@ -26,10 +29,7 @@ function pause:draw()
 	if self.from and self.from.draw then
 		self.from:draw()
 	end
-	love.graphics.setColor(0, 0, 0, 0.5)
-	love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
-	love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.printf("PAUSE", 0, love.graphics.getHeight() / 2 - 12, love.graphics.getWidth(), "center")
+	self.panel:draw({ title = "PAUSED", footer = RULES })
 end
 
 return pause
