@@ -34,3 +34,12 @@ HOW IT PLAYS NOW
 
 levels live in src/levels/ as ascii maps (. floor  # wall  ^ spikes  E exit  P player  M monster)
 check every level is beatable with:  luajit tools/solve.lua
+
+---
+
+LICENSE
+
+- code (main.lua, conf.lua, src/, tools/): MIT, see LICENSE
+- art and assets (shift-assets/): all rights reserved, see ASSETS-LICENSE.
+  please don't reuse the art without asking.
+- libraries in lib/ (hump, baton, a-star) keep their own licenses, stated at the top of each file
