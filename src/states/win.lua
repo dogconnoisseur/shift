@@ -40,7 +40,7 @@ function win:draw()
 		self.from:draw()
 	end
 	self.panel:draw({
-		title = self.isLastLevel and "YOU BEAT SHIFT" or "LEVEL CLEAR",
+		title = self.isLastLevel and "YOU MADE IT" or "LEVEL CLEAR",
 		titleColor = Constants.COLORS.ENTITY.BLUE2,
 		subtitle = self.message,
 		footer = self.isLastLevel and { "Thanks for playing!" } or nil,

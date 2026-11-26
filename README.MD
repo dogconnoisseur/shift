@@ -1,4 +1,6 @@
-SHIFT
+ATTENTION SPAN
+
+made for GitHub Game Off 2026, theme: SHIFT
 
 shift control over a player and a monster
 

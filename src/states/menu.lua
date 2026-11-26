@@ -24,7 +24,7 @@ function menu:enter()
 	self.flash = 0
 
 	if not self.titleFont then
-		self.titleFont = love.graphics.newFont(120)
+		self.titleFont = love.graphics.newFont(92)
 		self.tagFont = love.graphics.newFont(22)
 		self.smallFont = love.graphics.newFont(16)
 		self.labelFont = love.graphics.newFont(14)
@@ -166,9 +166,9 @@ function menu:draw()
 	love.graphics.setFont(self.titleFont)
 	local shadow = self.attention == "player" and -6 or 6
 	color(accent, 0.8)
-	love.graphics.printf("SHIFT", shadow, 54, W, "center")
+	love.graphics.printf("ATTENTION SPAN", shadow, 74, W, "center")
 	color(Constants.COLORS.ENTITY.WHITE)
-	love.graphics.printf("SHIFT", 0, 50, W, "center")
+	love.graphics.printf("ATTENTION SPAN", 0, 70, W, "center")
 
 	love.graphics.setFont(self.tagFont)
 	color(Constants.COLORS.ENTITY.BLUE3)
