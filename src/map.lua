@@ -11,8 +11,9 @@ function Map:new()
 	return setmetatable({ grid = nil }, self)
 end
 
-function Map:init(level, canvas, wallImage)
-	self.grid = Grid:new(level, wallImage)
+-- images = { wall, door, spikes }
+function Map:init(level, canvas, images)
+	self.grid = Grid:new(level, images)
 	self.canvas = canvas
 
 	local screenWidth = love.graphics.getWidth()

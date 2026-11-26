@@ -1,4 +1,5 @@
 local MenuPanel = require("src.ui.menu_panel")
+local Audio = require("src.audio")
 
 local pause = {}
 
@@ -14,13 +15,17 @@ function pause:enter(previous)
 	self.panel = MenuPanel.new({
 		{ label = "Resume", hint = "esc", keys = { "key:escape", "button:start" }, signal = "unpause" },
 		{ label = "Restart level", hint = "R", keys = { "key:r" }, signal = "restart" },
+		{ label = "Sound", hint = Audio.muted and "off" or "on", toggle = "sound" },
 		{ label = "Main menu", hint = "M", keys = { "key:m" }, signal = "tomenu" },
 	})
 end
 
 function pause:update(dt)
 	local chosen = self.panel:update(dt)
-	if chosen then
+	if chosen and chosen.toggle == "sound" then
+		Audio.setMuted(not Audio.muted)
+		chosen.hint = Audio.muted and "off" or "on"
+	elseif chosen then
 		Signal.emit(chosen.signal)
 	end
 end

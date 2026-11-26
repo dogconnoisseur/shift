@@ -8,14 +8,34 @@ Grid.__index = Grid
 
 local CW, CH = Constants.CELL_DIMENSIONS.WIDTH, Constants.CELL_DIMENSIONS.HEIGHT
 
-function Grid:new(level, wallImage)
+-- Tile sheets (door, spikes) hold three 16x16 frames: frame 1 is drawn on
+-- light floor tiles, frame 3 on dark ones (frame 2 is unused).
+local TILE_FRAME = { light = 1, dark = 3 }
+
+local function tileQuads(image)
+	if not image then
+		return nil
+	end
+	local w, h = image:getDimensions()
+	local quads = {}
+	for shade, frame in pairs(TILE_FRAME) do
+		quads[shade] = love.graphics.newQuad((frame - 1) * CW, 0, CW, CH, w, h)
+	end
+	return quads
+end
+
+-- images = { wall, door, spikes } (any may be nil; shapes are drawn instead)
+function Grid:new(level, images)
+	images = images or {}
 	local instance = setmetatable({}, self)
 	instance.L = level
 	instance.width = level.width
 	instance.height = level.height
 	instance.cellWidth = CW
 	instance.cellHeight = CH
-	instance.wallImage = wallImage
+	instance.wallImage = images.wall
+	instance.doorImage, instance.doorQuads = images.door, tileQuads(images.door)
+	instance.spikeImage, instance.spikeQuads = images.spikes, tileQuads(images.spikes)
 	instance.explored = {}
 	return instance
 end
@@ -33,7 +53,8 @@ function Grid:drawGrid()
 		local x, y = Rules.toXY(self.L, i)
 		local tile = self.L.tiles[i]
 
-		if (x + y) % 2 == 0 then
+		local shade = (x + y) % 2 == 0 and "dark" or "light"
+		if shade == "dark" then
 			setHex(Constants.COLORS.BACKGROUND.DARK)
 		else
 			setHex(Constants.COLORS.BACKGROUND.LIGHT)
@@ -48,6 +69,12 @@ function Grid:drawGrid()
 				setHex(Constants.COLORS.ENTITY.RED0)
 				love.graphics.rectangle("fill", c.x, c.y, CW, CH)
 			end
+		elseif tile == T.TRAP and self.spikeImage then
+			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.draw(self.spikeImage, self.spikeQuads[shade], c.x, c.y)
+		elseif tile == T.EXIT and self.doorImage then
+			love.graphics.setColor(1, 1, 1, 1)
+			love.graphics.draw(self.doorImage, self.doorQuads[shade], c.x, c.y)
 		elseif tile == T.TRAP then
 			setHex(Constants.COLORS.ENTITY.RED0)
 			love.graphics.rectangle("fill", c.x + 1, c.y + 1, CW - 2, CH - 2)

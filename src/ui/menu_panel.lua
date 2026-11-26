@@ -5,6 +5,7 @@
 -- options = { { label = "Resume", hint = "esc", keys = { "key:escape" }, signal = "unpause" }, ... }
 local Constants = require("src.utils.constants")
 local Helpers = require("src.utils.helpers")
+local Audio = require("src.audio")
 
 local MenuPanel = {}
 MenuPanel.__index = MenuPanel
@@ -57,15 +58,19 @@ function MenuPanel:update(dt)
 	local n = #self.options
 	if input:pressed("up") then
 		self.selected = (self.selected - 2) % n + 1
+		Audio.play("tick")
 	elseif input:pressed("down") then
 		self.selected = self.selected % n + 1
+		Audio.play("tick")
 	end
 
 	if input:pressed("select") then
+		Audio.play("select")
 		return self.options[self.selected]
 	end
 	for i, opt in ipairs(self.options) do
 		if opt.keys and input:pressed("option" .. i) then
+			Audio.play("select")
 			return opt
 		end
 	end

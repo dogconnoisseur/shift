@@ -129,8 +129,8 @@ function menu:drawDemo(cx, y)
 	love.graphics.rectangle("fill", self.monster.x - CELL * 1.5, 0, CELL, CELL)
 
 	local onPlayer = self.attention == "player"
-	self.player.brightness = onPlayer and 1 or 0.55
-	self.monster.brightness = onPlayer and 0.55 or 1
+	self.player.brightness = onPlayer and 1 or 0.85
+	self.monster.brightness = onPlayer and 0.85 or 1
 	self.player:draw()
 	self.monster:draw()
 

@@ -5,6 +5,7 @@ local levels = require("src.levels")
 local Player = require("src.entities.player")
 local Monster = require("src.entities.monster")
 local Map = require("src.map")
+local Audio = require("src.audio")
 
 local play = {}
 play.levelIndex = 1
@@ -16,7 +17,7 @@ local LABEL_TIME_START = 2 -- "YOU" / "MONSTER" labels at level start...
 local LABEL_TIME_SHIFT = 1.5 -- ...and after every shift
 local LABEL_FADE = 0.5 -- labels fade out over the last half second
 local BRACKET_SPEED = 14 -- how fast the bracket flies to whoever you control
-local DIM = 0.55 -- brightness of the character the AI is driving
+local DIM = 0.85 -- brightness of the character the AI is driving (1 = no dimming)
 local DIM_SPEED = 8
 local FACING = {
 	up = Constants.ENTITY_DIRECTION_IDS.UP,
@@ -57,7 +58,11 @@ function play:loadAssets()
 		monster = {
 			[Constants.MONSTER_STATES.IDLE] = sheet("shift-assets/monster-idle-Sheet.png"),
 		},
-		wall = optionalImage("shift-assets/wall-Sheet.png"),
+		tiles = {
+			wall = optionalImage("shift-assets/wall-Sheet.png"),
+			door = optionalImage("shift-assets/door-Sheet.png"),
+			spikes = optionalImage("shift-assets/spikes-Sheet.png"),
+		},
 	}
 	if love.filesystem.getInfo("shift-assets/monster-walking-Sheet.png") then
 		self.assets.monster[Constants.MONSTER_STATES.WALKING] = sheet("shift-assets/monster-walking-Sheet.png")
@@ -110,7 +115,7 @@ function play:loadLevel(n)
 	monster = Monster:new(self.assets.monster)
 
 	map = Map:new()
-	map:init(self.L, self.gridCanvas, self.assets.wall)
+	map:init(self.L, self.gridCanvas, self.assets.tiles)
 
 	local pc, mc = map.grid:getCellCenter(self.s.p), map.grid:getCellCenter(self.s.m)
 	player:placeAt(pc.x, pc.y)
@@ -172,6 +177,7 @@ function play:update(dt)
 		if step.wait == "enter" then
 			if input:pressed("confirm") then
 				self.tutorialStep = self.tutorialStep + 1
+				Audio.play("tick")
 			end
 			return
 		end
@@ -190,6 +196,9 @@ function play:update(dt)
 			if step then
 				self.tutorialStep = self.tutorialStep + 1
 			end
+		else
+			-- walked into a wall, or SHIFT with no charges left
+			Audio.play("bump")
 		end
 	end
 end
@@ -364,23 +373,31 @@ function play:runQueue(dt)
 			local c = map.grid:getCellCenter(ev.to)
 			e:moveTo(c.x, c.y, STEP_TIME)
 			e:setState(ev.who == "player" and Constants.PLAYER_STATES.WALKING or Constants.MONSTER_STATES.WALKING)
+			Audio.play(ev.who == "player" and "step" or "monster")
 		else
 			self.wait = STEP_TIME * 0.5
+			Audio.play("wait")
 		end
 	elseif ev.type == "shift" then
 		self.shiftFlash = 0.25
 		self.viewMode = ev.mode
 		self.labelTimer = LABEL_TIME_SHIFT
+		Audio.play(ev.mode == Rules.MODE.STEER and "shift" or "unshift")
 	elseif ev.type == "outcome" and ev.outcome then
+		if ev.outcome == "monster_spiked" or ev.outcome == "player_spiked" then
+			Audio.play("spike")
+		end
 		if Rules.isWin(ev.outcome) then
+			Audio.play("win")
 			Signal.emit("win", ev.outcome, self.levelIndex == #levels)
 		else
+			Audio.play("caught")
 			Signal.emit("gameover", ev.outcome)
 		end
 	end
 end
 
--- Slide the bracket toward whoever you control, and dim the other one.
+-- Slide the bracket toward whoever you control, and slightly dim the other.
 function play:updateAttention(dt)
 	local steering = self.viewMode == Rules.MODE.STEER
 	local focus = steering and monster or player

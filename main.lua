@@ -7,6 +7,7 @@ local pause = require("src.states.pause")
 local gameover = require("src.states.gameover")
 local win = require("src.states.win")
 local levels = require("src.levels")
+local Audio = require("src.audio")
 
 local helpers = require("src.utils.helpers")
 local constants = require("src.utils.constants")
@@ -15,6 +16,7 @@ local canvas
 
 function love.load()
 	love.graphics.setDefaultFilter("nearest", "nearest")
+	Audio.load()
 
 	GameState.registerEvents()
 	GameState.switch(menu)
